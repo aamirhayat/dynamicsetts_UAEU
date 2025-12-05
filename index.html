@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MECH 310 – Dynamicsetts | Rectilinear Motion </title>
+<style>
+  :root{
+    --bg:#ffffff; --panel:#ffffff; --muted:#4b5563; --text:#0f172a; --accent:#2563eb; --good:#059669;
+    --chip-bg:#f8fafc; --border:#e5e7eb; --tangent:#e11d48;
+  }
+  *{box-sizing:border-box}
+  body{margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans"; color:var(--text); background:var(--bg)}
+  header{padding:28px 18px 12px; text-align:center; border-bottom:1px solid var(--border)}
+  header h1{margin:0 0 6px; font-size:28px}
+  header p{margin:0; color:var(--muted); font-size:14px}
+  .wrap{max-width:1280px; margin:18px auto 40px; padding:0 16px; display:grid; gap:16px; grid-template-columns: 1.2fr 1fr}
+  @media (max-width: 1100px){ .wrap{grid-template-columns:1fr} }
+  .card{background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:16px 16px 18px}
+  .card h2{margin:0 0 10px; font-size:18px}
+  .grid2{display:grid; gap:12px; grid-template-columns:1fr 1fr}
+  @media (max-width:760px){ .grid2{grid-template-columns:1fr} }
+  .row{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+  .pill{display:inline-block; padding:6px 10px; border-radius:999px; font-size:12px; border:1px solid var(--border); background:var(--chip-bg); color:#64748b; margin:4px 6px 0 0}
+  .label{font-size:12px; color:#6b7280}
+  .hr{height:1px; background:var(--border); margin:12px 0}
+  .btn{appearance:none; border:1px solid var(--border); background:#f8fafc; color:var(--text); padding:8px 12px; border-radius:10px; font-size:13px; cursor:pointer}
+  .btn:hover{border-color:#94a3b8}
+  .legend{display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:#6b7280; margin-bottom:8px}
+  .dot{width:10px; height:10px; border-radius:2px; display:inline-block; margin-right:6px}
+  .dot.x{background:#2563eb}.dot.v{background:#059669}.dot.a{background:#7c3aed}
+  .plotbox{position:relative;border:1px solid var(--border);border-radius:10px;background:#fff;padding:0;resize:both;overflow:hidden;min-width:520px;min-height:320px;width:100%;height:420px}
+  canvas{display:block; width:100%; height:100%}
+  .kv{display:grid; gap:6px; grid-template-columns:auto 1fr auto}
+  input[type=range]{width:220px}
+  input[type=number]{width:72px; padding:6px 8px; border:1px solid var(--border); border-radius:8px; font-size:12px}
+  .note{font-size:12px; color:#6b7280}
+  .tablewrap{max-height:220px; overflow:auto; border:1px solid var(--border); border-radius:10px; background:#fff}
+  table{width:100%; border-collapse:collapse; font-size:12px}
+  th, td{padding:6px 10px; border-bottom:1px solid var(--border); text-align:right; white-space:nowrap}
+  th{position:sticky; top:0; background:#f8fafc; text-align:right}
+  code.k{background:#f1f5f9; padding:2px 6px; border-radius:6px; border:1px solid var(--border); color:#111827}
+  .hide{display:none}
+
+  /* MATLAB Agent UI */
+  .codebox{border:1px solid var(--border); border-radius:10px; background:#0b1220; color:#e5e7eb; padding:12px; font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace; font-size:12px; overflow:auto; max-height:300px; white-space:pre}
+  .toolbar{display:flex; gap:8px; flex-wrap:wrap}
+  .chip{font-size:12px; color:#64748b; background:#f8fafc; border:1px solid var(--border); border-radius:999px; padding:4px 8px}
+
+  /* ===== Car animator styles ===== */
+  .car-lane{
+    position:relative; height:130px; border:1px dashed var(--border);
+    border-radius:10px; background:linear-gradient(#f8fafc,#ffffff);
+    overflow:hidden; padding:22px 18px 18px 18px;
+  }
+  .car{
+    position:absolute; bottom:18px; left:18px; width:70px; height:40px;
+    transform:translateX(0); will-change:transform;
+  }
+  .car-svg{
+    width:100%; height:100%; fill:#111827;
+  }
+  .car-vals{
+    position:absolute; bottom:70px; left:18px; transform:translateX(0);
+    background:#111827; color:#f8fafc; padding:6px 8px; border-radius:8px;
+    font-size:12px; white-space:nowrap; border:1px solid #0b1220;
+  }
+</style>
+</head>
+<body>
+  <header>
+    <h1 style="
+  text-align: center;
+  color: #d7001f;
+  font-family: 'Segoe UI', sans-serif;
+  font-weight: 700;
+  font-size: 28px;
+  margin-top: 20px;">
+  MECH 310 – Dynamicsetts: AI Augmented Pedagogy
+</h1>
+
+    <p style="
+  color: #0b6623;
+  font-size: 16px;
+  font-weight: 600;
+  font-family: 'Segoe UI', sans-serif;">
+  <strong>Demonstration for classroom teaching and learning with Agentic AI</strong>
+</p>
+
+	<p><strong></strong> Developed by: Dr Abdullah Aamir Hayat. </p>
+  </header>
+
+  <div class="wrap">
+    <!-- LEFT: PLOT PANEL -->
+    <section class="card">
+      <h2 style="
+  color: #d7001f;
+  font-family: 'Segoe UI', sans-serif;
+  font-weight: 600;
+  text-align: left;
+  margin-top: 20px;">
+  1) Interactive Plots
+</h2>
+
+      <div class="legend">
+        <span><span class="dot x"></span>Position x(t)</span>
+        <span><span class="dot v"></span>Velocity v(t)=dx/dt</span>
+        <span><span class="dot a"></span>Acceleration a(t)=d²x/dt²</span>
+      </div>
+      <div id="plotbox" class="plotbox" aria-label="Resizable plot area"><canvas id="plot"></canvas></div>
+      <div class="hr"></div>
+
+      <div class="row">
+        <label class="label">Show:</label>
+        <label><input type="checkbox" id="showX" checked> x(t)</label>
+        <label><input type="checkbox" id="showV" checked> v(t)</label>
+        <label><input type="checkbox" id="showA" checked> a(t)</label>
+        <span class="pill">Grid & axes included</span>
+      </div>
+
+      <div class="row" style="margin-top:6px">
+        <label class="label" for="tMarker">Probe time t*:</label>
+        <input id="tMarker" type="range" min="0" max="10" step="0.01" value="2.0">
+        <span id="tMarkerVal" class="label">t* = 2.00 s</span>
+        <button class="btn" id="snapZero">Snap to nearest v(t)=0</button>
+        <button class="btn" id="exportPNG">Export PNG</button>
+      </div>
+
+      <p class="note"><b>Displacement (∫ v dt [0→t*])</b>: <span id="areaVal">—</span></p>
+      <p class="note"><b>Total distance (∫ |v| dt [0→t*])</b>: <span id="distVal">—</span></p>
+      <p class="note">At t*, slope of x(t) equals v(t); area under v(t) from 0→t* equals x(t*) − x(0).</p>
+
+      <div class="hr"></div>
+
+      <h2 style="
+  color: #d7001f;
+  font-family: 'Segoe UI', sans-serif;
+  font-weight: 600;
+  text-align: left;
+  margin-top: 0;">
+  4) Data (t, x, v, a)
+</h2>
+
+      <div class="tablewrap">
+        <table id="datatable">
+          <thead><tr><th style="text-align:left">t (s)</th><th>x</th><th>v</th><th>a</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- RIGHT: CONTROLS & THEORY -->
+    <section class="card">
+	<h2 style="
+  color: #d7001f;
+  font-family: 'Segoe UI', sans-serif;
+  font-weight: 600;
+  text-align: left;
+  margin-top: 20px;">
+  2) Choose a Position Function x(t)
+</h2>
+
+      
+
+      <!-- Polynomial option 1 with optional piecewise a (three segments) -->
+      <div class="row">
+        <label><input type="radio" name="fx" value="poly1" checked> Polynomial-1:
+          <code class="k">x = x₀ + v₀ t + ½ a t²</code></label>
+      </div>
+      <div id="ctrl-poly1" class="grid2" style="margin-top:8px">
+        <div class="kv">
+          <span class="label">x₀ (m)</span><input id="x0" type="range" min="-10" max="10" step="0.1" value="0"><input id="x0n" type="number" step="0.1" value="0">
+          <span class="label">v₀ (m/s)</span><input id="v0" type="range" min="-15" max="15" step="0.1" value="2"><input id="v0n" type="number" step="0.1" value="2">
+        </div>
+        <div class="kv">
+          <span class="label">a (m/s²)</span><input id="acc" type="range" min="-8" max="8" step="0.1" value="1"><input id="accn" type="number" step="0.1" value="1">
+          <span class="label">Duration T (s)</span><input id="T" type="range" min="2" max="15" step="0.5" value="8"><input id="Tn" type="number" step="0.5" value="8">
+        </div>
+      </div>
+      <div class="row" style="margin:6px 0 4px 0">
+        <label><input type="checkbox" id="usePiece"> Use piecewise acceleration for Poly-1 (3 segments)</label>
+      </div>
+      <div id="ctrl-piece" class="grid2 hide" style="margin-top:4px">
+        <div class="kv">
+          <span class="label">a₁ (m/s²)</span><input id="a1" type="range" min="-8" max="8" step="0.1" value="1"><input id="a1n" type="number" step="0.1" value="1">
+          <span class="label">a₂ (m/s²)</span><input id="a2" type="range" min="-8" max="8" step="0.1" value="-0.5"><input id="a2n" type="number" step="0.1" value="-0.5">
+        </div>
+        <div class="kv">
+          <span class="label">a₃ (m/s²)</span><input id="a3" type="range" min="-8" max="8" step="0.1" value="0.2"><input id="a3n" type="number" step="0.1" value="0.2">
+          <span class="label">t₁ (s)</span><input id="t1" type="range" min="0.2" max="12" step="0.1" value="3"><input id="t1n" type="number" step="0.1" value="3">
+        </div>
+        <div class="kv">
+          <span class="label">t₂ (s)</span><input id="t2" type="range" min="0.5" max="14" step="0.1" value="6"><input id="t2n" type="number" step="0.1" value="6">
+        </div>
+      </div>
+
+      <!-- Polynomial option 2: cubic with jerk -->
+      <div class="row" style="margin-top:10px">
+        <label><input type="radio" name="fx" value="poly2"> Polynomial-2 (cubic):
+          <code class="k">x = x₀ + v₀ t + ½ a t² + (j/6) t³</code></label>
+      </div>
+      <div id="ctrl-poly2" class="grid2 hide" style="margin-top:8px">
+        <div class="kv">
+          <span class="label">x₀ (m)</span><input id="x0b" type="range" min="-10" max="10" step="0.1" value="0"><input id="x0bn" type="number" step="0.1" value="0">
+          <span class="label">v₀ (m/s)</span><input id="v0b" type="range" min="-15" max="15" step="0.1" value="1"><input id="v0bn" type="number" step="0.1" value="1">
+        </div>
+        <div class="kv">
+          <span class="label">a (m/s²)</span><input id="accb" type="range" min="-8" max="8" step="0.1" value="0.5"><input id="accbn" type="number" step="0.1" value="0.5">
+          <span class="label">j (m/s³)</span><input id="jerk" type="range" min="-6" max="6" step="0.1" value="0.5"><input id="jerkn" type="number" step="0.1" value="0.5">
+        </div>
+        <div class="kv">
+          <span class="label">Duration T (s)</span><input id="T4" type="range" min="2" max="15" step="0.5" value="8"><input id="T4n" type="number" step="0.5" value="8">
+        </div>
+      </div>
+
+      <!-- sinusoid -->
+      <div class="row" style="margin-top:10px">
+        <label><input type="radio" name="fx" value="sine"> Sinusoid:
+          <code class="k">x = A sin(ωt + φ)</code></label>
+      </div>
+      <div id="ctrl-sine" class="grid2 hide" style="margin-top:8px">
+        <div class="kv">
+          <span class="label">A (m)</span><input id="A" type="range" min="0" max="6" step="0.1" value="2"><input id="An" type="number" step="0.1" value="2">
+          <span class="label">ω (rad/s)</span><input id="w" type="range" min="0.1" max="8" step="0.1" value="2"><input id="wn" type="number" step="0.1" value="2">
+        </div>
+        <div class="kv">
+          <span class="label">φ (rad)</span><input id="phi" type="range" min="-3.14" max="3.14" step="0.01" value="0"><input id="phin" type="number" step="0.01" value="0">
+          <span class="label">Duration T (s)</span><input id="T2" type="range" min="2" max="15" step="0.5" value="8"><input id="T2n" type="number" step="0.5" value="8">
+        </div>
+      </div>
+
+      <!-- exponential -->
+      <div class="row" style="margin-top:10px">
+        <label><input type="radio" name="fx" value="expo"> Exponential approach:
+          <code class="k">x = L(1 - e^{-kt})</code></label>
+      </div>
+      <div id="ctrl-expo" class="grid2 hide" style="margin-top:8px">
+        <div class="kv">
+          <span class="label">L (m)</span><input id="L" type="range" min="0" max="12" step="0.1" value="5"><input id="Ln" type="number" step="0.1" value="5">
+          <span class="label">k (1/s)</span><input id="k" type="range" min="0.2" max="3" step="0.05" value="1"><input id="kn" type="number" step="0.05" value="1">
+        </div>
+        <div class="kv">
+          <span class="label">Duration T (s)</span><input id="T3" type="range" min="2" max="15" step="0.5" value="8"><input id="T3n" type="number" step="0.5" value="8">
+        </div>
+      </div>
+
+      <!-- ===== 3) Car Motion Animator (Rectilinear) ===== -->
+      <div class="hr" style="margin-top:12px"></div>
+	  <h2 style="
+  color: #d7001f;
+  font-family: 'Segoe UI', sans-serif;
+  font-weight: 600;
+  text-align: left;
+  margin-top: 20px;">
+  3) Car Motion Animator (Rectilinear)
+</h2>
+
+      
+      <p class="note">The car follows the selected model. Values above the car show instantaneous x, v, a at animation time t.</p>
+
+      <div id="carControls" class="row" style="margin:6px 0 10px 0">
+        <button class="btn" id="carPlay">▶ Play</button>
+        <button class="btn" id="carPause">⏸ Pause</button>
+        <button class="btn" id="carReset">↺ Reset</button>
+        <label class="label" style="margin-left:8px">Speed:</label>
+        <select id="carSpeed" class="btn">
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="1.5">1.5×</option>
+          <option value="2">2×</option>
+        </select>
+        <label style="margin-left:10px"><input type="checkbox" id="carLinkT"> Link to probe t* (use slider)</label>
+      </div>
+
+      <div id="carLane" class="car-lane" aria-label="Rectilinear lane">
+        <div id="carVals" class="car-vals">x=— m • v=— m/s • a=— m/s²</div>
+        <div id="car" class="car">
+          <svg viewBox="0 0 128 64" class="car-svg" aria-hidden="true">
+            <rect x="8" y="26" width="112" height="18" rx="4" ry="4"></rect>
+            <path d="M20 26 L40 14 H88 L108 26 Z"></path>
+            <circle cx="36" cy="48" r="8"></circle>
+            <circle cx="92" cy="48" r="8"></circle>
+          </svg>
+        </div>
+      </div>
+	    <!-- (Instantaneous Meaning moved below the AI Coach) -->
+		<div class="hr" style="margin-top:12px"></div>
+<h2 style="
+  color: #d7001f;
+  font-family: 'Segoe UI', sans-serif;
+  font-weight: 600;
+  text-align: left;
+  margin-top: 20px;">
+  5) Augmented Reality (AR) — Scan to View
+</h2>
+
+<p class="note">Generate a QR that opens an AR scene (WebXR). The car moves in space with the same x(t), v(t), a(t).</p>
+<div class="row" style="gap:12px; align-items:flex-start">
+  <button class="btn" id="genAR">Generate QR</button>
+  <div>
+    <div class="note" id="arLinkNote" style="max-width:520px; word-break:break-all"></div>
+    <img id="arQR" alt="AR QR" style="margin-top:8px; border:1px solid var(--border); border-radius:8px; display:none; width:190px; height:190px"/>
+  </div>
+</div>
+
+		  <!-- (Instantaneous Meaning moved below the AI Coach) ********************* -->
+      <!-- (Instantaneous Meaning moved below the AI Coach) -->
+
+      <div class="row" style="margin-top:12px"><button class="btn" id="reset">Reset</button></div>
+    </section>
+  </div>
+
+  <!-- ==== AI AGENT: MATLAB CODE GENERATOR (SECTION 6) ==== -->
+  <section class="card" style="max-width:1280px;margin:0 auto 28px;padding:16px">
+    <h2 style="
+  color: #d7001f;
+  font-family: 'Segoe UI', sans-serif;
+  font-weight: 600;
+  text-align: left;
+  margin-top: 20px;">
+  6) AI Agent — MATLAB Code (For added processing like adding noise etc.)
+</h2>
+
+    <div class="toolbar" style="margin-bottom:8px">
+      <button class="btn" id="genMatlab">Generate MATLAB</button>
+      <button class="btn" id="copyMatlab">Copy</button>
+      <button class="btn" id="downloadMatlab">Download .m</button>
+      <span class="chip" id="modeChip">mode: —</span>
+    </div>
+    <div id="matlabOut" class="codebox" aria-live="polite">// Click “Generate MATLAB” to populate…</div>
+    <p class="note" style="margin-top:8px">The script reproduces your chosen model (including piecewise acceleration), computes <code>x(t)</code>, <code>v(t)</code>, <code>a(t)</code>, and plots them with the same duration.</p>
+  </section>
+
+  <p style="text-align:center; font-size:14px; color:#6b7280; margin:8px 0 25px">
+    Dynamicsetts are interactive teaching aids to help students visualize and understand Engineering Dynamics.
+    <b>Note:</b> Trial version | <b>Developed by:</b> Dr Abdullah Aamir Hayat
+  </p>
+
+<script>
+  /* ========= CORE APP (plots, data, UI) ========= */
+  const plot = document.getElementById('plot');
+  const plotbox = document.getElementById('plotbox');
+  const ctx = plot.getContext('2d');
+
+  const showX = document.getElementById('showX');
+  const showV = document.getElementById('showV');
+  const showA = document.getElementById('showA');
+  const tMarker = document.getElementById('tMarker');
+  const tMarkerVal = document.getElementById('tMarkerVal');
+  const areaVal = document.getElementById('areaVal');
+  const distVal = document.getElementById('distVal');
+  const exportPNG = document.getElementById('exportPNG');
+  const snapZero = document.getElementById('snapZero');
+
+  const fxRadios = [...document.querySelectorAll('input[name="fx"]')];
+  const ctrlPoly1 = document.getElementById('ctrl-poly1');
+  const ctrlPoly2 = document.getElementById('ctrl-poly2');
+  const ctrlSine  = document.getElementById('ctrl-sine');
+  const ctrlExpo  = document.getElementById('ctrl-expo');
+
+  const usePiece = document.getElementById('usePiece');
+  const ctrlPiece = document.getElementById('ctrl-piece');
+  const el = id => document.getElementById(id);
+
+  // piecewise inputs
+  const a1=el('a1'),a1n=el('a1n'); const a2=el('a2'),a2n=el('a2n'); const a3=el('a3'),a3n=el('a3n');
+  const t1=el('t1'),t1n=el('t1n'); const t2=el('t2'),t2n=el('t2n');
+
+  // poly1
+  const x0=el('x0'),x0n=el('x0n'); const v0=el('v0'),v0n=el('v0n'); const acc=el('acc'),accn=el('accn'); const T=el('T'),Tn=el('Tn');
+
+  // poly2
+  const x0b=el('x0b'),x0bn=el('x0bn'); const v0b=el('v0b'),v0bn=el('v0bn'); const accb=el('accb'),accbn=el('accbn'); const jerk=el('jerk'),jerkn=el('jerkn'); const T4=el('T4'),T4n=el('T4n');
+
+  // sine
+  const A=el('A'),An=el('An'); const w=el('w'),wn=el('wn'); const phi=el('phi'),phin=el('phin'); const T2=el('T2'),T2n=el('T2n');
+
+  // expo
+  const L=el('L'),Ln=el('Ln'); const k=el('k'),kn=el('kn'); const T3=el('T3'),T3n=el('T3n');
+
+  const resetBtn = document.getElementById('reset');
+  const colors = { x:'#2563eb', v:'#059669', a:'#7c3aed', grid:'#e5e7eb', axes:'#9ca3af', shade:'rgba(37,99,235,0.10)', probe:'#111827', tangent:'#e11d48' };
+
+  function bindPair(slider, number){
+    const sync = () => { number.value = slider.value; draw(); };
+    const back = () => { slider.value = number.value; draw(); };
+    slider.addEventListener('input', sync); number.addEventListener('input', back);
+    number.value = slider.value;
+  }
+  [[x0,x0n],[v0,v0n],[acc,accn],[T,Tn],
+   [a1,a1n],[a2,a2n],[a3,a3n],[t1,t1n],[t2,t2n],
+   [x0b,x0bn],[v0b,v0bn],[accb,accbn],[jerk,jerkn],[T4,T4n],
+   [A,An],[w,wn],[phi,phin],[T2,T2n],
+   [L,Ln],[k,kn],[T3,T3n]].forEach(([s,n])=>{ if(s&&n) bindPair(s,n); });
+
+  function currentFx(){
+    const sel = fxRadios.find(r=>r.checked).value;
+    if(sel==='poly1') return {type:'poly1', T:+T.value};
+    if(sel==='poly2') return {type:'poly2', T:+T4.value};
+    if(sel==='sine')  return {type:'sine',  T:+T2.value};
+    return {type:'expo', T:+T3.value};
+  }
+
+  function x_of_t(t){
+    const sel = currentFx().type;
+    if(sel==='poly1'){
+      if(usePiece.checked){
+        const Tspan=+T.value; const tt1=Math.min(+t1.value,Tspan); const tt2=Math.min(Math.max(+t2.value,tt1),Tspan);
+        if(t<=tt1) return +x0.value + +v0.value*t + 0.5*(+a1.value)*t*t;
+        const v1=+v0.value+(+a1.value)*tt1;
+        const x1=+x0.value + +v0.value*tt1 + 0.5*(+a1.value)*tt1*tt1;
+        if(t<=tt2){ const dt=t-tt1; return x1 + v1*dt + 0.5*(+a2.value)*dt*dt; }
+        const dt2=tt2-tt1; const v2=v1+(+a2.value)*dt2; const x2=x1 + v1*dt2 + 0.5*(+a2.value)*dt2*dt2;
+        const dt3=t-tt2; return x2 + v2*dt3 + 0.5*(+a3.value)*dt3*dt3;
+      }
+      return +x0.value + +v0.value*t + 0.5*+acc.value*t*t;
+    }
+    if(sel==='poly2') return +x0b.value + +v0b.value*t + 0.5*+accb.value*t*t + (+jerk.value)*t*t*t/6;
+    if(sel==='sine')  return +A.value*Math.sin(+w.value*t + +phi.value);
+    return +L.value*(1 - Math.exp(-+k.value*t));
+  }
+  function v_of_t(t){
+    const sel = currentFx().type;
+    if(sel==='poly1'){
+      if(usePiece.checked){
+        const Tspan=+T.value; const tt1=Math.min(+t1.value,Tspan); const tt2=Math.min(Math.max(+t2.value,tt1),Tspan);
+        if(t<=tt1) return +v0.value + (+a1.value)*t;
+        const v1=+v0.value + (+a1.value)*tt1;
+        if(t<=tt2) return v1 + (+a2.value)*(t-tt1);
+        const v2=v1 + (+a2.value)*(tt2-tt1);
+        return v2 + (+a3.value)*(t-tt2);
+      }
+      return +v0.value + +acc.value*t;
+    }
+    if(sel==='poly2') return +v0b.value + +accb.value*t + 0.5*(+jerk.value)*t*t;
+    if(sel==='sine')  return +A.value*+w.value*Math.cos(+w.value*t + +phi.value);
+    return +L.value*+k.value*Math.exp(-+k.value*t);
+  }
+  function a_of_t(t){
+    const sel = currentFx().type;
+    if(sel==='poly1'){
+      if(usePiece.checked){
+        const Tspan=+T.value; const tt1=Math.min(+t1.value,Tspan); const tt2=Math.min(Math.max(+t2.value,tt1),Tspan);
+        if(t<=tt1) return +a1.value; if(t<=tt2) return +a2.value; return +a3.value;
+      }
+      return +acc.value;
+    }
+    if(sel==='poly2') return +accb.value + (+jerk.value)*t;
+    if(sel==='sine')  return -(+A.value)*(+w.value)*(+w.value)*Math.sin(+w.value*t + +phi.value);
+    return -(+L.value)*(+k.value)*(+k.value)*Math.exp(-+k.value*t);
+  }
+
+  function linspace(n, T){ const arr=new Array(n); for(let i=0;i<n;i++) arr[i]=i*T/(n-1); return arr; }
+  function dataSeries(){ const {T}=currentFx(); const n=801; const t=linspace(n,T); return {t, x:t.map(x_of_t), v:t.map(v_of_t), a:t.map(a_of_t), T}; }
+  function minMax(a){ let mn=Infinity,mx=-Infinity; for(const v of a){ if(v<mn) mn=v; if(v>mx) mx=v; } return [mn,mx]; }
+  function togglePanels(){
+    const sel = fxRadios.find(r=>r.checked).value;
+    ctrlPoly1.classList.toggle('hide', sel!=='poly1');
+    ctrlPiece.classList.toggle('hide', !(sel==='poly1' && usePiece.checked));
+    ctrlPoly2.classList.toggle('hide', sel!=='poly2');
+    ctrlSine .classList.toggle('hide', sel!=='sine');
+    ctrlExpo .classList.toggle('hide', sel!=='expo');
+  }
+  function trapezoidArea(xs,ys,tStop){
+    let A=0; for(let i=1;i<xs.length;i++){ const t0=xs[i-1],t1=xs[i],y0=ys[i-1],y1=ys[i];
+      if(t1<=tStop){ A+=0.5*(y0+y1)*(t1-t0); }
+      else{ if(tStop>t0){ const frac=(tStop-t0)/(t1-t0); const yStop=y0+frac*(y1-y0); A+=0.5*(y0+yStop)*(tStop-t0); } break; }
+    } return A;
+  }
+  function fillTable(ds){
+    const tbody=document.querySelector('#datatable tbody'); tbody.innerHTML='';
+    for(let i=0;i<ds.t.length; i+=Math.floor(ds.t.length/100)||1){
+      const tr=document.createElement('tr'); const td=(v,left=false)=>{const c=document.createElement('td'); if(left)c.style.textAlign='left'; c.textContent=(typeof v==='number')?v.toFixed(4):v; tr.appendChild(c);};
+      td(ds.t[i],true); td(ds.x[i]); td(ds.v[i]); td(ds.a[i]); tbody.appendChild(tr);
+    }
+  }
+
+  function draw(){
+    togglePanels();
+    const ds=dataSeries(); const t=ds.t,x=ds.x,v=ds.v,a=ds.a,Tspan=ds.T;
+    let yMin=Infinity,yMax=-Infinity; const upd=arr=>{const[mn,mx]=minMax(arr); yMin=Math.min(yMin,mn); yMax=Math.max(yMax,mx);};
+    if(showX.checked)upd(x); if(showV.checked)upd(v); if(showA.checked)upd(a);
+    if(!showX.checked && !showV.checked && !showA.checked){ yMin=-1; yMax=1; }
+    if(yMax===yMin){ yMax+=1; yMin-=1; }
+    const pad=0.1*(yMax-yMin+1e-6); yMin-=pad; yMax+=pad;
+
+    const dpr=window.devicePixelRatio||1; const cssW=plotbox.clientWidth, cssH=plotbox.clientHeight;
+    if(plot.width!==Math.round(cssW*dpr)||plot.height!==Math.round(cssH*dpr)){
+      plot.width=Math.round(cssW*dpr); plot.height=Math.round(cssH*dpr);
+      plot.style.width=cssW+'px'; plot.style.height=cssH+'px'; ctx.setTransform(dpr,0,0,dpr,0,0);
+    }
+    const W=cssW,H=cssH; ctx.clearRect(0,0,W,H);
+    const X=tt=>40+(W-60)*(tt/Tspan); const Y=yy=>H-30-(H-60)*((yy-yMin)/(yMax-yMin));
+
+    // grid
+    ctx.lineWidth=1; ctx.strokeStyle='#e5e7eb'; ctx.beginPath();
+    for(let i=0;i<=10;i++){ const xx=40+(W-60)*i/10; ctx.moveTo(xx,30); ctx.lineTo(xx,H-30); }
+    for(let j=0;j<=6;j++){ const yy=30+(H-60)*j/6; ctx.moveTo(40,yy); ctx.lineTo(W-20,yy); }
+    ctx.stroke();
+
+    // axes
+    ctx.lineWidth=1.5; ctx.strokeStyle='#9ca3af'; ctx.beginPath(); ctx.moveTo(40,H-30); ctx.lineTo(W-20,H-30); ctx.stroke();
+    if(yMin<0 && yMax>0){ ctx.beginPath(); ctx.moveTo(40,Y(0)); ctx.lineTo(W-20,Y(0)); ctx.stroke(); }
+
+    // labels
+    ctx.fillStyle='#6b7280'; ctx.font='12px system-ui,-apple-system,Segoe UI,Roboto,Arial';
+    ctx.fillText('time t (s)', W-80, H-12); ctx.save(); ctx.translate(16,H/2); ctx.rotate(-Math.PI/2); ctx.fillText('x, v, a (units)',0,0); ctx.restore();
+
+    // shade area under v
+    const tStar=Math.min(+tMarker.value,Tspan); tMarkerVal.textContent=`t* = ${tStar.toFixed(2)} s`;
+    if(showV.checked){
+      ctx.fillStyle='rgba(37,99,235,0.10)'; ctx.beginPath(); ctx.moveTo(X(0),Y(0));
+      for(let i=0;i<t.length;i++){ const ti=t[i]; if(ti>tStar)break; ctx.lineTo(X(ti),Y(v[i])); }
+      ctx.lineTo(X(tStar),Y(0)); ctx.closePath(); ctx.fill();
+    }
+
+    function drawSeries(arr,color){ ctx.strokeStyle=color; ctx.lineWidth=2; ctx.beginPath();
+      for(let i=0;i<t.length;i++){ const xx=X(t[i]),yy=Y(arr[i]); if(i===0) ctx.moveTo(xx,yy); else ctx.lineTo(xx,yy); } ctx.stroke(); }
+    if(showX.checked) drawSeries(x,colors.x);
+    if(showV.checked) drawSeries(v,colors.v);
+    if(showA.checked) drawSeries(a,colors.a);
+
+    // probe & tangent
+    const xStar=x_of_t(tStar), vStar=v_of_t(tStar);
+    ctx.setLineDash([4,4]); ctx.strokeStyle='#9ca3af'; ctx.beginPath(); ctx.moveTo(X(tStar),30); ctx.lineTo(X(tStar),H-30); ctx.stroke(); ctx.setLineDash([]);
+    const tL=0,tR=Tspan,yL=xStar+vStar*(tL-tStar),yR=xStar+vStar*(tR-tStar);
+    ctx.strokeStyle=colors.tangent; ctx.lineWidth=1.6; ctx.beginPath(); ctx.moveTo(X(tL),Y(yL)); ctx.lineTo(X(tR),Y(yR)); ctx.stroke();
+
+    // numbers
+    const disp=x_of_t(tStar)-x_of_t(0); const dist=trapezoidArea(t,v.map(Math.abs),tStar);
+    areaVal.textContent=`${disp.toFixed(3)}  (x(t*) − x(0))`; distVal.textContent=`${dist.toFixed(3)}  (∫ |v| dt)`;
+
+    fillTable(ds);
+  }
+
+  const ro = new ResizeObserver(()=> draw()); ro.observe(plotbox);
+
+  exportPNG.addEventListener('click', ()=>{
+    const dpr=window.devicePixelRatio||1; const cssW=plotbox.clientWidth, cssH=plotbox.clientHeight;
+    const prevW=plot.width, prevH=plot.height; plot.width=Math.round(cssW*dpr); plot.height=Math.round(cssH*dpr); ctx.setTransform(dpr,0,0,dpr,0,0);
+    draw(); const a=document.createElement('a'); a.download='MECH310_PVA.png'; a.href=plot.toDataURL('image/png'); a.click();
+    plot.width=prevW; plot.height=prevH; ctx.setTransform(1,0,0,1,0,0); draw();
+  });
+
+  snapZero.addEventListener('click', ()=>{
+    const ds=dataSeries(); const roots=[];
+    for(let i=1;i<ds.t.length;i++){ const y0=ds.v[i-1],y1=ds.v[i]; if(y0===0) roots.push(ds.t[i-1]); if(y0*y1<0){ const t0=ds.t[i-1],t1=ds.t[i]; const frac=Math.abs(y0)/(Math.abs(y0)+Math.abs(y1)); const tz=t0+frac*(t1-t0); roots.push(tz);} }
+    if(!roots.length) return; const cur=+tMarker.value; let best=roots[0],d=Math.abs(cur-roots[0]); for(const r of roots){ const dd=Math.abs(cur-r); if(dd<d){d=dd; best=r;} }
+    tMarker.value=Math.min(Math.max(best,+tMarker.min),+tMarker.max); draw();
+  });
+
+  [...document.querySelectorAll('input')].forEach(el => el.addEventListener('input', draw));
+  usePiece.addEventListener('change', draw);
+  fxRadios.forEach(r=> r.addEventListener('change', draw));
+
+  resetBtn.addEventListener('click', ()=>{
+    x0.value=0; v0.value=2; acc.value=1; T.value=8;
+    x0n.value=x0.value; v0n.value=v0.value; accn.value=acc.value; Tn.value=T.value;
+    usePiece.checked=false; a1.value=1; a2.value=-0.5; a3.value=0.2; t1.value=3; t2.value=6;
+    a1n.value=a1.value; a2n.value=a2.value; a3n.value=a3.value; t1n.value=t1.value; t2n.value=t2.value;
+    x0b.value=0; v0b.value=1; accb.value=0.5; jerk.value=0.5; T4.value=8;
+    x0bn.value=x0b.value; v0bn.value=v0b.value; accbn.value=accb.value; jerkn.value=jerk.value; T4n.value=T4.value;
+    A.value=2; w.value=2; phi.value=0; T2.value=8;
+    An.value=A.value; wn.value=w.value; phin.value=phi.value; T2n.value=T2.value;
+    L.value=5; k.value=1; T3.value=8;
+    Ln.value=L.value; kn.value=k.value; T3n.value=T3.value;
+    tMarker.value=2.0; fxRadios.forEach(r=> r.checked=(r.value==='poly1')); draw();
+  });
+
+  function init(){ draw(); } init();
+
+  /* ========= AI AGENT: MATLAB GENERATOR ========= */
+  const genBtn = document.getElementById('genMatlab');
+  const copyBtn = document.getElementById('copyMatlab');
+  const dlBtn   = document.getElementById('downloadMatlab');
+  const outBox  = document.getElementById('matlabOut');
+  const modeChip= document.getElementById('modeChip');
+
+  function matHeader(T){
+    return `% Auto-generated by Dynamicsetts — ${new Date().toISOString()}
+clear; clc; close all;
+
+T = ${T};                   % duration (s)
+N = 801;                    % samples
+t = linspace(0, T, N);      % time vector
+
+% Outputs:
+x = zeros(size(t));
+v = zeros(size(t));
+a = zeros(size(t));\n`;
+  }
+
+  function matPlotFooter(){
+    return `
+% ---- Plots ----
+figure('Color','w'); hold on; grid on;
+plot(t, x, 'LineWidth', 1.8);  % x(t)
+plot(t, v, 'LineWidth', 1.8);  % v(t)
+plot(t, a, 'LineWidth', 1.8);  % a(t)
+xlabel('t (s)'); ylabel('x, v, a'); legend('x(t)','v(t)','a(t)');
+title('Dynamicsetts reproduction');
+`;
+  }
+
+  function matlabForPoly1Simple(){
+    const Tspan=+T.value, X0=+x0.value, V0=+v0.value, A=+acc.value;
+    return matHeader(Tspan) + `
+x0 = ${X0}; v0 = ${V0}; acc = ${A};
+x = x0 + v0.*t + 0.5*acc.*t.^2;
+v = v0 + acc.*t;
+a = acc + 0*t;` + matPlotFooter();
+  }
+
+  function matlabForPoly1Piecewise(){
+    const Tspan=+T.value;
+    const A1=+a1.value, A2=+a2.value, A3=+a3.value, T1=+t1.value, T2v=+t2.value;
+    const X0=+x0.value, V0=+v0.value;
+    return matHeader(Tspan) + `
+% Piecewise acceleration: a1 on [0,t1], a2 on (t1,t2], a3 on (t2,T]
+x0 = ${X0}; v0 = ${V0};
+a1 = ${A1}; a2 = ${A2}; a3 = ${A3};
+t1 = ${T1}; t2 = ${T2v};
+
+for k = 1:numel(t)
+    tt = t(k);
+    if tt <= t1
+        a(k) = a1;
+        v(k) = v0 + a1*tt;
+        x(k) = x0 + v0*tt + 0.5*a1*tt^2;
+    elseif tt <= t2
+        v1 = v0 + a1*t1;
+        x1 = x0 + v0*t1 + 0.5*a1*t1^2;
+        dt = tt - t1;
+        a(k) = a2;
+        v(k) = v1 + a2*dt;
+        x(k) = x1 + v1*dt + 0.5*a2*dt^2;
+    else
+        v1 = v0 + a1*t1;
+        x1 = x0 + v0*t1 + 0.5*a1*t1^2;
+        v2 = v1 + a2*(t2 - t1);
+        x2 = x1 + v1*(t2 - t1) + 0.5*a2*(t2 - t1)^2;
+        dt = tt - t2;
+        a(k) = a3;
+        v(k) = v2 + a3*dt;
+        x(k) = x2 + v2*dt + 0.5*a3*dt^2;
+    end
+end` + matPlotFooter();
+  }
+
+  function matlabForPoly2(){
+    const Tspan=+T4.value, X0=+x0b.value, V0=+v0b.value, A=+accb.value, J=+jerk.value;
+    return matHeader(Tspan) + `
+x0 = ${X0}; v0 = ${V0}; acc = ${A}; j = ${J};
+x = x0 + v0.*t + 0.5*acc.*t.^2 + (j/6).*t.^3;
+v = v0 + acc.*t + 0.5*j.*t.^2;
+a = acc + j.*t;` + matPlotFooter();
+  }
+
+  function matlabForSine(){
+    const Tspan=+T2.value, A0=+A.value, W=+w.value, P=+phi.value;
+    return matHeader(Tspan) + `
+A = ${A0}; w = ${W}; phi = ${P};
+x = A.*sin(w.*t + phi);
+v = A*w.*cos(w.*t + phi);
+a = -A*w.^2.*sin(w.*t + phi);` + matPlotFooter();
+  }
+
+  function matlabForExpo(){
+    const Tspan=+T3.value, L0=+L.value, K=+k.value;
+    return matHeader(Tspan) + `
+L = ${L0}; k = ${K};
+x = L*(1 - exp(-k.*t));
+v = L*k*exp(-k.*t);
+a = -L*k^2*exp(-k.*t);` + matPlotFooter();
+  }
+
+  function buildMatlab(){
+    const sel=currentFx().type;
+    modeChip.textContent='mode: '+ sel + (sel==='poly1' && usePiece.checked ? ' + piecewise' : '');
+    if(sel==='poly1'){
+      return usePiece.checked ? matlabForPoly1Piecewise() : matlabForPoly1Simple();
+    }
+    if(sel==='poly2') return matlabForPoly2();
+    if(sel==='sine')  return matlabForSine();
+    return matlabForExpo();
+  }
+
+  genBtn.addEventListener('click', ()=>{
+    outBox.textContent = buildMatlab();
+  });
+
+  copyBtn.addEventListener('click', async ()=>{
+    try{
+      await navigator.clipboard.writeText(outBox.textContent);
+      copyBtn.textContent='Copied ✓'; setTimeout(()=> copyBtn.textContent='Copy', 1200);
+    }catch{ copyBtn.textContent='Copy failed'; setTimeout(()=> copyBtn.textContent='Copy', 1200); }
+  });
+
+  dlBtn.addEventListener('click', ()=>{
+    const blob = new Blob([outBox.textContent||buildMatlab()], {type:'text/plain'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'dynamicsetts_export.m';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+</script>
+ function init(){ draw(); } init();
+</script>
+
+<!-- ===== Car Animation Logic ===== -->
+<div id="scene">
+  <!-- Poles and lights -->
+  <div class="pole" style="left: 200px;"></div>
+  <div class="light" style="left: 500px;"></div>
+  <div class="pole" style="left: 800px;"></div>
+
+  <!-- Birds -->
+  <div class="bird" style="top: 20px; left: 300px;"></div>
+  <div class="bird" style="top: 40px; left: 600px;"></div>
+  <div class="bird" style="top: 50px; left: 900px;"></div>
+</div>
+
+
+<!-- ===== Car Animation Logic ===== -->
+<script>
+(() => {
+  const lane = document.getElementById('carLane');
+  const car  = document.getElementById('car');
+  const vals = document.getElementById('carVals');
+  const btnPlay = document.getElementById('carPlay');
+  const btnPause= document.getElementById('carPause');
+  const btnReset= document.getElementById('carReset');
+  const selSpeed= document.getElementById('carSpeed');
+  const linkT   = document.getElementById('carLinkT');
+
+  if(!lane || !car || !vals) return;
+
+  let playing = false;
+  let speed   = 1.0;
+  let tAnim   = 0.0;
+  let lastTs  = null;
+
+  function clamp(x,a,b){ return Math.max(a, Math.min(b, x)); }
+
+  function placeAt(tNow){
+    const ds = dataSeries();
+    const T = ds.T;
+    const t = clamp(tNow, 0, T);
+
+    const x = x_of_t(t), v = v_of_t(t), a = a_of_t(t);
+
+    const W = lane.clientWidth;
+    const pad = 24;
+    const [xmin, xmax] = minMax(ds.x);
+    const span = (xmax - xmin) || 1e-9;
+    const px = pad + (W - 2*pad) * ((x - xmin) / span);
+
+    const carW = car.getBoundingClientRect().width || 70;
+    const bubbleW = vals.getBoundingClientRect().width || 160;
+
+    car.style.transform  = `translateX(${px - carW/2}px)`;
+    vals.style.transform = `translateX(${px - bubbleW/2}px)`;
+    vals.textContent = `x=${x.toFixed(2)} m • v=${v.toFixed(2)} m/s • a=${a.toFixed(2)} m/s²`;
+  }
+
+  function tick(ts){
+    if(lastTs == null) lastTs = ts;
+    const dt = (ts - lastTs)/1000;
+    lastTs = ts;
+
+    if(playing && !linkT.checked){
+      tAnim += dt * speed;
+      const T = currentFx().T;
+      if(tAnim > T) tAnim = 0;
+    }else if(linkT.checked){
+      tAnim = Math.min(+tMarker.value, currentFx().T);
+    }
+    placeAt(tAnim);
+    requestAnimationFrame(tick);
+  }
+
+  btnPlay?.addEventListener('click', () => { playing = true; lastTs = null; });
+  btnPause?.addEventListener('click', () => { playing = false; });
+  btnReset?.addEventListener('click', () => { tAnim = 0; placeAt(tAnim); });
+  selSpeed?.addEventListener('change', () => { speed = parseFloat(selSpeed.value)||1; });
+
+  [...document.querySelectorAll('input, select')].forEach(el => {
+    el.addEventListener('input', () => {
+      if(linkT.checked){ tAnim = Math.min(+tMarker.value, currentFx().T); }
+      placeAt(tAnim);
+    });
+    el.addEventListener('change', () => {
+      if(linkT.checked){ tAnim = Math.min(+tMarker.value, currentFx().T); }
+      placeAt(tAnim);
+    });
+  });
+
+  placeAt(0);
+  requestAnimationFrame(tick);
+})();
+</script>
+
+<script>
+// --- Build AR URL from current sliders/radios and show QR ---
+(function(){
+  const btn = document.getElementById('genAR');
+  const note= document.getElementById('arLinkNote');
+  const img = document.getElementById('arQR');
+
+  function buildParams(){
+    const fx = currentFx().type;
+    // collect parameters by mode
+    const params = new URLSearchParams();
+    params.set('fx', fx);
+    if(fx==='poly1'){
+      params.set('x0', x0.value); params.set('v0', v0.value); params.set('a', usePiece.checked ? 'piece' : acc.value);
+      params.set('T', T.value);
+      if(usePiece.checked){
+        params.set('a1', a1.value); params.set('a2', a2.value); params.set('a3', a3.value);
+        params.set('t1', t1.value); params.set('t2', t2.value);
+      }
+    }else if(fx==='poly2'){
+      params.set('x0', x0b.value); params.set('v0', v0b.value); params.set('a', accb.value); params.set('j', jerk.value); params.set('T', T4.value);
+    }else if(fx==='sine'){
+      params.set('A', A.value); params.set('w', w.value); params.set('phi', phi.value); params.set('T', T2.value);
+    }else{ // expo
+      params.set('L', L.value); params.set('k', k.value); params.set('T', T3.value);
+    }
+    return params.toString();
+  }
+
+  btn?.addEventListener('click', () => {
+    // IMPORTANT: set this to where ar.html will be hosted (https or localhost with SSL)
+    // If testing locally without SSL, Android Chrome blocks WebXR; use HTTPS or Android flag/dev mode.
+    const arBase = window.location.origin + window.location.pathname.replace(/[^\/]+$/, '') + 'ar.html';
+    const url = arBase + '?' + buildParams();
+
+    note.innerHTML = `<b>AR Link:</b> ${url}<br><span class="note">Scan the QR with your phone to open AR. Requires ARCore (Android, Chrome) or iOS 17+ (Safari) with WebXR.</span>`;
+    // Simple QR image (online service). Needs internet.
+    const api = 'https://api.qrserver.com/v1/create-qr-code/?size=190x190&data=' + encodeURIComponent(url);
+    img.src = api; img.style.display='block';
+  });
+})();
+</script>
+
+<script>
+(() => {
+  const scene = document.getElementById('scene');
+  const objects = [...scene.querySelectorAll('.pole, .light, .bird')];
+
+  let speedFactor = 0; // linked visually to car motion
+
+  function animateScene() {
+    objects.forEach(obj => {
+      const rect = obj.getBoundingClientRect();
+      let x = parseFloat(obj.dataset.x || rect.left);
+      x -= speedFactor;
+      if (x < -100) x = window.innerWidth + Math.random() * 200;
+      obj.style.transform = `translateX(${x}px)`;
+      obj.dataset.x = x;
+    });
+    requestAnimationFrame(animateScene);
+  }
+
+  // Hook into the car animation play state
+  let last = 0;
+  function updateSpeed(ts) {
+    const dt = (ts - last) / 1000;
+    last = ts;
+    // small oscillating “motion” feel
+    speedFactor = 2 + 3 * Math.abs(Math.sin(performance.now() / 800));
+    requestAnimationFrame(updateSpeed);
+  }
+
+  requestAnimationFrame(animateScene);
+  requestAnimationFrame(updateSpeed);
+})();
+</script>
+
+<!-- ===== AI COACH v2 (unchanged core) ===== -->
+<style>
+  #coach.card{display:flex;flex-direction:column;gap:10px}
+  #coach h2{margin-bottom:4px}
+  .coach-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .coach-chip{display:inline-block;padding:4px 8px;border:1px solid #e5e7eb;border-radius:999px;background:#f8fafc;font-size:12px;color:#64748b}
+  .coach-btn{appearance:none;border:1px solid #e5e7eb;background:#fff;color:#0f172a;padding:8px 12px;border-radius:10px;font-size:13px;cursor:pointer}
+  .coach-btn:hover{border-color:#94a3b8}
+  #coach .meter{height:10px;background:#f1f5f9;border-radius:6px;overflow:hidden;border:1px solid #e5e7eb}
+  #coach .meter>span{display:block;height:100%;background:#22c55e;width:0%}
+  #coach .chat{border:1px solid #e5e7eb;border-radius:10px;background:#fff;height:260px;overflow:auto;padding:10px}
+  .msg{margin:6px 0;display:flex;gap:8px}
+  .msg.bot .bubble{background:#f8fafc;border:1px solid #e5e7eb}
+  .msg.you{justify-content:flex-end}
+  .msg .bubble{max-width:90%;padding:8px 10px;border-radius:12px}
+  .msg .who{font-size:11px;color:#64748b;margin-bottom:2px}
+  .opt-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+  .opt{border:1px solid #e5e7eb;padding:6px 10px;border-radius:10px;background:#fff;cursor:pointer;font-size:13px}
+  .opt:hover{border-color:#94a3b8}
+  #coach input[type="number"],#coach input[type="text"]{width:140px;padding:6px 8px;border:1px solid #e5e7eb;border-radius:8px;font-size:13px}
+  .tiny-note{font-size:12px;color:#6b7280}
+</style>
+
+<section class="card" id="coach" aria-live="polite" style="max-width:1280px;margin:0 auto 40px;">
+  <h2 style="
+  color: #d7001f;
+  font-family: 'Segoe UI', sans-serif;
+  font-weight: 600;
+  text-align: left;
+  margin-top: 0;">
+  7) AI Coach — Assessment
+</h2>
+
+  <div class="coach-row">
+    <label class="tiny-note">Student name</label><input id="coachName" type="text" placeholder="e.g., Ayesha Khan">
+    <label class="tiny-note">Student ID</label><input id="coachID" type="text" placeholder="e.g., 23-AB-102">
+    <label class="tiny-note"># Questions</label><input id="qLimit" type="number" min="1" max="40" value="10">
+    <button class="coach-btn" id="coachStart">Start / Resume</button>
+    <span class="coach-chip" id="coachMode">mode: auto</span>
+    <span class="coach-chip" id="coachCount">0 / 10</span>
+  </div>
+  <div class="coach-row" style="align-items:flex-end">
+    <div style="flex:1"><div class="tiny-note">Mastery</div><div class="meter"><span id="coachMeter"></span></div></div>
+    <button class="coach-btn" id="newQ">New question</button>
+    <button class="coach-btn" id="hint">Hint</button>
+    <button class="coach-btn" id="reveal">Reveal</button>
+    <button class="coach-btn" id="resetCoach" title="Clear local progress">Reset progress</button>
+  </div>
+  <div class="chat" id="chat"></div>
+  <div class="coach-row" id="answerRow">
+    <label class="tiny-note">Your answer:</label>
+    <input id="answerNum" type="number" step="0.001" placeholder="enter a number">
+    <div id="mcq" class="opt-list hide"></div>
+    <button class="coach-btn" id="check">Check</button>
+  </div>
+  <div class="coach-row">
+    <button class="coach-btn" id="submitAssessment" disabled>Submit to instructor</button>
+    <button class="coach-btn" id="downloadCSV">Download CSV</button>
+    <span class="tiny-note">Submits: name, ID, score, question count, mode, and attempt details.</span>
+  </div>
+</section>
+
+<!-- ===== (Moved) 7) Instantaneous Meaning ===== -->
+<section class="card" style="max-width:1280px;margin:0 auto 40px;">
+  <h2>8) Some Theory Background and Meaning</h2>
+  <p class="note">Differentiate position → velocity (slope) → acceleration (curvature). Integrate back to recover displacement.</p>
+  <ul class="note" style="margin-top:8px; line-height:1.65">
+    <li>At time <code class="k">t*</code>, the tangent to <code class="k">x(t)</code> has slope <code class="k">v(t*)</code>.</li>
+    <li>Shaded area under <code class="k">v(t)</code> from 0→<code class="k">t*</code> equals <code class="k">x(t*) − x(0)</code>.</li>
+  </ul>
+</section>
+
+<script>
+(function(){
+  const wrap=document.querySelector('.wrap'); if(wrap) wrap.style.gridTemplateColumns='1.2fr 1fr 0.9fr';
+  const SHEET_WEBAPP_URL=''; // optional Apps Script endpoint
+
+  const $=s=>document.querySelector(s); const chat=$('#chat'), meter=$('#coachMeter');
+  const nameEl=$('#coachName'), idEl=$('#coachID'), limitEl=$('#qLimit'), countChip=$('#coachCount');
+  const modeChip=$('#coachMode'); const answerNum=$('#answerNum'), mcq=$('#mcq'); const submitBtn=$('#submitAssessment'), csvBtn=$('#downloadCSV');
+
+  const state={me:'',sid:'',qLimit:10,asked:0,correct:0,attempts:[],current:null,
+    skills:{slope_v:{n:0,ok:0},area_x:{n:0,ok:0},acc_sign:{n:0,ok:0},poly_eval:{n:0,ok:0},sine_deriv:{n:0,ok:0},piece_v:{n:0,ok:0}}};
+  const saveKey=()=>`PVA_COACH_V2_${state.me||'guest'}_${state.sid||'NA'}`;
+  const save=()=>localStorage.setItem(saveKey(),JSON.stringify({skills:state.skills,asked:state.asked,correct:state.correct,attempts:state.attempts,qLimit:state.qLimit}));
+  const load=()=>{const raw=localStorage.getItem(saveKey()); if(!raw)return; try{const d=JSON.parse(raw); Object.assign(state.skills,d.skills||{}); state.asked=d.asked||0; state.correct=d.correct||0; state.attempts=d.attempts||[]; state.qLimit=d.qLimit||10; limitEl.value=state.qLimit;}catch{}};
+  function mastery(){const vals=Object.values(state.skills).map(s=>s.n? s.ok/s.n:0); const m=vals.length? vals.reduce((a,b)=>a+b,0)/vals.length:0; meter.style.width=(100*m).toFixed(0)+'%'; return m;}
+  function say(who,html){const row=document.createElement('div'); row.className='msg '+(who==='you'?'you':'bot'); const b=document.createElement('div'); b.className='bubble'; const p=document.createElement('div'); p.className='who'; p.textContent=(who==='you'?(state.me||'You'):'Coach'); const c=document.createElement('div'); c.innerHTML=html; b.append(p,c); row.appendChild(b); chat.appendChild(row); chat.scrollTop=chat.scrollHeight;}
+  function setAnswerUI(type,choices){answerNum.classList.add('hide'); mcq.classList.add('hide'); mcq.innerHTML=''; if(type==='numeric'){answerNum.classList.remove('hide'); answerNum.value=''; answerNum.focus();} if(type==='mcq'){mcq.classList.remove('hide'); choices.forEach(txt=>{const b=document.createElement('button'); b.className='opt'; b.textContent=txt; b.onclick=()=>{[...mcq.children].forEach(n=>n.classList.remove('selected')); b.classList.add('selected');}; mcq.appendChild(b);});}}
+  function updateCount(){countChip.textContent=`${state.asked} / ${state.qLimit}`; if(state.asked>=state.qLimit){$('#newQ').disabled=true; submitBtn.disabled=false; say('bot','Assessment limit reached. Click <b>Submit to instructor</b> or <b>Download CSV</b>.');} else {$('#newQ').disabled=false;}}
+
+  const rnd=(a,b)=>a+Math.random()*(b-a), round=(x,p=3)=>+x.toFixed(p), pickT=(T)=>round(rnd(0.25*T,0.9*T),2);
+  function genSlope(){const T=currentFx().T; const t=pickT(T); const ans=v_of_t(t); return {skill:'slope_v',type:'numeric',prompt:`At t=<b>${t}s</b>, find <b>v(t)</b>.`,tol:Math.max(0.05,Math.abs(ans)*0.02),answer:ans,explain:`Velocity equals slope of x(t).`};}
+  function genArea(){const T=currentFx().T; const t=pickT(T); const ans=x_of_t(t)-x_of_t(0); return {skill:'area_x',type:'numeric',prompt:`Displacement Δx from 0→<b>${t}s</b>?`,tol:Math.max(0.05,Math.abs(ans)*0.02),answer:ans,explain:`Δx = x(t) − x(0) = ∫v dt.`};}
+  function genAccSign(){const T=currentFx().T; const t=pickT(T); const aa=a_of_t(t); const s=aa>1e-9?'positive':(aa<-1e-9?'negative':'zero'); return {skill:'acc_sign',type:'mcq',prompt:`Sign of a(t) at t=<b>${t}s</b>?`,choices:['positive','negative','zero'],correct:s,explain:`Concave-up → a>0; down → a<0; straight → a≈0.`};}
+  function genPolyEval(){if(!(currentFx().type==='poly1' && !usePiece.checked)) return null; const T=currentFx().T, t=pickT(T); const ans=x_of_t(t); return {skill:'poly_eval',type:'numeric',prompt:`Poly-1: evaluate x(t) at t=<b>${t}s</b>.`,tol:Math.max(0.05,Math.abs(ans)*0.02),answer:ans,explain:`x=x₀+v₀t+½at² (your sliders).`};}
+  function genSineDeriv(){if(currentFx().type!=='sine') return null; return {skill:'sine_deriv',type:'mcq',prompt:`For x=A sin(ωt+φ), which is a(t)?`,choices:['a(t) = −A ω² sin(ωt+φ)','a(t) =  A ω cos(ωt+φ)','a(t) =  A ω² cos(ωt+φ)','a(t) = −A ω sin(ωt+φ)'],correct:'a(t) = −A ω² sin(ωt+φ)',explain:`v=Aω cos(·), a=−Aω² sin(·).`};}
+  function genPieceV(){if(!(currentFx().type==='poly1' && usePiece.checked)) return null; const T=currentFx().T; const t=Math.min(+t2.value + rnd(0.2,1.0), T); const ans=v_of_t(t); return {skill:'piece_v',type:'numeric',prompt:`Piecewise a(t): find v(t) at t=<b>${round(t,2)}s</b>.`,tol:Math.max(0.05,Math.abs(ans)*0.02),answer:ans,explain:`Integrate segment accelerations with your t₁,t₂.`};}
+  function pickQuestion(){const pool=[genSlope,genArea,genAccSign,genPolyEval,genSineDeriv,genPieceV].map(f=>f()).filter(Boolean); const wts=pool.map(q=>{const s=state.skills[q.skill]; const m=s.n? s.ok/s.n:0; return 0.4+(1-m);}); const sum=wts.reduce((a,b)=>a+b,0); let r=Math.random()*sum; for(let i=0;i<pool.length;i++){r-=wts[i]; if(r<=0) return pool[i];} return pool[0];}
+
+  function newQuestion(){ if(state.asked>=state.qLimit){ updateCount(); return; } const q=pickQuestion(); state.current=q;
+    modeChip.textContent=`mode: ${currentFx().type}${usePiece.checked?' + piecewise':''}`; say('bot', q.prompt); setAnswerUI(q.type, q.choices); }
+
+  function checkAnswer(){ const q=state.current; if(!q) return; let userAns='',correct=false;
+    if(q.type==='numeric'){ const val=parseFloat(answerNum.value); if(isFinite(val)){userAns=val; correct=Math.abs(val-q.answer)<= (q.tol||0.05);} }
+    else{ const sel=mcq.querySelector('.selected'); if(sel){userAns=sel.textContent; correct=(userAns===q.correct);} }
+    say('you', String(userAns||'‒')); const s=state.skills[q.skill]; s.n++; if(correct){s.ok++; state.correct++; }
+    state.attempts.push({t:Date.now(),prompt:q.prompt,type:q.type,user:userAns,correct,answer:q.answer,tol:q.tol||null,mode:currentFx().type,piece:Boolean(usePiece.checked)});
+    state.asked++; save(); mastery(); updateCount();
+    say('bot', correct? '✅ Correct!' : `❌ Not quite. ${q.type==='numeric'?`Expected ≈ <b>${round(q.answer)}</b> (±${round(q.tol||0.05)})`:`Correct: <b>${q.correct}</b>`}<br><span class="tiny-note">${q.explain}</span>`);
+    if(state.asked<state.qLimit) newQuestion();
+  }
+
+  function toCSV(){ const hdr=['timestamp','name','studentId','mode','piecewise','prompt','type','userAnswer','correct','truth','tolerance'];
+    const rows=state.attempts.map(a=>[new Date(a.t).toISOString(), state.me, state.sid, a.mode, a.piece, a.prompt.replace(/<[^>]+>/g,''), a.type, a.user, a.correct, (a.answer??''), (a.tol??'')]);
+    return [hdr].concat(rows).map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(',')).join('\n'); }
+
+  async function submitToSheet(){
+    const score = state.qLimit ? Math.round(100*state.correct/state.qLimit) : 0;
+    const payload = {name:state.me,studentId:state.sid,questionCount:state.qLimit,correctCount:state.correct,percent:score,mode:currentFx().type+(usePiece.checked?' + piecewise':''),details:state.attempts};
+    if(!SHEET_WEBAPP_URL){ say('bot','No Google Web App URL set. Use <b>Download CSV</b> or add your URL in the script.'); return; }
+    const body=new URLSearchParams({payload:JSON.stringify(payload)});
+    try{ await fetch(SHEET_WEBAPP_URL,{method:'POST',body,mode:'no-cors'}); say('bot',`📤 Submitted: <b>${state.correct}/${state.qLimit}</b> (${score}%).`); submitBtn.disabled=true; }
+    catch{ say('bot','Submission failed. You can still download the CSV.'); }
+  }
+
+document.querySelector('.wrap').style.gridTemplateColumns='1.2fr 1fr';
+  document.getElementById('coachStart').onclick=()=>{ state.me=(nameEl.value||'').trim()||'guest'; state.sid=(idEl.value||'').trim()||'NA';
+    state.qLimit=Math.max(1,Math.min(40,parseInt(limitEl.value||'10',10))); limitEl.value=state.qLimit; load(); mastery(); updateCount();
+    say('bot',`Hello ${state.me}! Assessment set to <b>${state.qLimit}</b> questions. Click <b>New question</b> to begin.`); };
+  document.getElementById('newQ').onclick=newQuestion; document.getElementById('check').onclick=checkAnswer;
+  document.getElementById('hint').onclick=()=> say('bot','Hint: use the graphs and formulas on this page. For Poly-1, v=v₀+at, x=x₀+v₀t+½at²; for sine, a=−Aω² sin(ωt+φ).');
+  document.getElementById('reveal').onclick=()=>{ const q=state.current; if(!q) return; say('bot', q.type==='numeric'? `Answer ≈ <b>${round(q.answer)}</b> (±${round(q.tol||0.05)})`:`Correct: <b>${q.correct}</b>`); };
+  document.getElementById('resetCoach').onclick=()=>{ state.asked=0; state.correct=0; state.attempts=[]; Object.values(state.skills).forEach(s=>{s.n=0;s.ok=0}); save(); updateCount(); say('bot','Progress cleared.'); };
+  document.getElementById('submitAssessment').onclick=submitToSheet;
+  document.getElementById('downloadCSV').onclick=()=>{ const blob=new Blob([toCSV()],{type:'text/csv'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`PVA_Assessment_${(state.me||'student')}.csv`; a.click(); };
+  say('bot','Enter your <b>name</b>, <b>ID</b>, choose the <b># of questions</b>, then Start.');
+})();
+</script>
+
+</body>
+
+</html>
+
