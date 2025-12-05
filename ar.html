@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Dynamicsetts AR – Rectilinear Motion</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- A-Frame with WebXR AR support -->
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <style>
+    body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    #hud {
+      position:fixed; left:0; right:0; top:0;
+      padding:8px 12px; background:rgba(0,0,0,0.5);
+      color:#f9fafb; font-size:12px; z-index:10;
+    }
+    #hud strong { color:#fbbf24; }
+  </style>
+</head>
+<body>
+<div id="hud">
+  <div><strong>Dynamicsetts AR</strong> – x(t), v(t), a(t) mapped to a virtual car.</div>
+  <div id="info">Move device slowly; the car is ~2 m in front of you.</div>
+</div>
+
+<a-scene
+  vr-mode-ui="enabled: false"
+  renderer="colorManagement: true"
+  webxr="mode: ar; optionalFeatures: local-floor, bounded-floor"
+  embedded
+>
+  <!-- Simple ground so the car doesn't float in nothingness -->
+  <a-plane color="#4ade80" rotation="-90 0 0" position="0 0 -3" width="8" height="8"></a-plane>
+
+  <!-- The “car” – a box with wheels feeling -->
+  <a-entity id="car"
+            position="0 0 -2"
+            rotation="0 0 0"
+            geometry="primitive: box; depth: 0.6; height: 0.3; width: 0.8"
+            material="color: #111827;">
+  </a-entity>
+
+  <!-- Camera -->
+  <a-entity camera position="0 1.6 0"></a-entity>
+</a-scene>
+
+<script>
+  // ---- Read URL parameters from QR link ----
+  const p = new URLSearchParams(location.search);
+  const fx = p.get('fx') || 'poly1';
+  const T  = parseFloat(p.get('T') || '8');
+
+  // Parameters (defaulting if missing)
+  const x0  = parseFloat(p.get('x0') || '0');
+  const v0  = parseFloat(p.get('v0') || '2');
+  const acc = p.get('a') === 'piece' ? null : parseFloat(p.get('a') || '1');
+
+  const usePiece = (p.get('a') === 'piece');
+  const a1 = parseFloat(p.get('a1') || '1');
+  const a2 = parseFloat(p.get('a2') || '-0.5');
+  const a3 = parseFloat(p.get('a3') || '0.2');
+  const t1 = parseFloat(p.get('t1') || '3');
+  const t2 = parseFloat(p.get('t2') || '6');
+
+  const x0b = parseFloat(p.get('x0') || '0');
+  const v0b = parseFloat(p.get('v0') || '1');
+  const accb= parseFloat(p.get('a')  || '0.5');
+  const j   = parseFloat(p.get('j')  || '0.5');
+
+  const A   = parseFloat(p.get('A')   || '2');
+  const w   = parseFloat(p.get('w')   || '2');
+  const phi = parseFloat(p.get('phi') || '0');
+
+  const L   = parseFloat(p.get('L') || '5');
+  const k   = parseFloat(p.get('k') || '1');
+
+  // ---- Same x(t), v(t), a(t) logic as main page (simplified) ----
+  function x_of_t(t) {
+    if (fx === 'poly1') {
+      if (usePiece) {
+        const Tspan = T;
+        const tt1 = Math.min(t1, Tspan);
+        const tt2 = Math.min(Math.max(t2, tt1), Tspan);
+        if (t <= tt1) {
+          return x0 + v0 * t + 0.5 * a1 * t * t;
+        }
+        const v1 = v0 + a1 * tt1;
+        const x1 = x0 + v0 * tt1 + 0.5 * a1 * tt1 * tt1;
+        if (t <= tt2) {
+          const dt = t - tt1;
+          return x1 + v1 * dt + 0.5 * a2 * dt * dt;
+        }
+        const dt2 = tt2 - tt1;
+        const v2 = v1 + a2 * dt2;
+        const x2 = x1 + v1 * dt2 + 0.5 * a2 * dt2 * dt2;
+        const dt3 = t - tt2;
+        return x2 + v2 * dt3 + 0.5 * a3 * dt3 * dt3;
+      } else {
+        return x0 + v0 * t + 0.5 * acc * t * t;
+      }
+    }
+    if (fx === 'poly2') {
+      return x0b + v0b * t + 0.5 * accb * t * t + (j / 6) * t * t * t;
+    }
+    if (fx === 'sine') {
+      return A * Math.sin(w * t + phi);
+    }
+    // expo
+    return L * (1 - Math.exp(-k * t));
+  }
+
+  function v_of_t(t) {
+    if (fx === 'poly1') {
+      if (usePiece) {
+        const Tspan = T;
+        const tt1 = Math.min(t1, Tspan);
+        const tt2 = Math.min(Math.max(t2, tt1), Tspan);
+        if (t <= tt1) return v0 + a1 * t;
+        const v1 = v0 + a1 * tt1;
+        if (t <= tt2) return v1 + a2 * (t - tt1);
+        const v2 = v1 + a2 * (tt2 - tt1);
+        return v2 + a3 * (t - tt2);
+      } else {
+        return v0 + acc * t;
+      }
+    }
+    if (fx === 'poly2') {
+      return v0b + accb * t + 0.5 * j * t * t;
+    }
+    if (fx === 'sine') {
+      return A * w * Math.cos(w * t + phi);
+    }
+    // expo
+    return L * k * Math.exp(-k * t);
+  }
+
+  function a_of_t(t) {
+    if (fx === 'poly1') {
+      if (usePiece) {
+        const Tspan = T;
+        const tt1 = Math.min(t1, Tspan);
+        const tt2 = Math.min(Math.max(t2, tt1), Tspan);
+        if (t <= tt1) return a1;
+        if (t <= tt2) return a2;
+        return a3;
+      } else {
+        return acc;
+      }
+    }
+    if (fx === 'poly2') return accb + j * t;
+    if (fx === 'sine') return -A * w * w * Math.sin(w * t + phi);
+    // expo
+    return -L * k * k * Math.exp(-k * t);
+  }
+
+  // ---- Animate the AR “car” entity ----
+  const carEl = document.getElementById('car');
+  const infoEl = document.getElementById('info');
+
+  let startTime = null;
+
+  function animate(time) {
+    if (!startTime) startTime = time;
+    const elapsed = (time - startTime) / 1000; // in seconds
+    const t = (elapsed % T);
+
+    const x = x_of_t(t);
+    const v = v_of_t(t);
+    const a = a_of_t(t);
+
+    // map x(t) to a limited span around the origin so it doesn't go too far away
+    const scale = 0.3; // meters per unit of x
+    const xWorld = x * scale;
+
+    // car moves left-right in front of the user at z ≈ -2 m, y ≈ 0
+    carEl.setAttribute('position', `${xWorld} 0 -2`);
+
+    infoEl.textContent = `t = ${t.toFixed(2)} s | x = ${x.toFixed(2)} | v = ${v.toFixed(2)} | a = ${a.toFixed(2)}`;
+
+    requestAnimationFrame(animate);
+  }
+
+  requestAnimationFrame(animate);
+</script>
+
+</body>
+</html>
